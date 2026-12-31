@@ -106,3 +106,22 @@ a:focus-visible {
 a {
   color: LinkText;
 }
+@media (pointer: coarse) {
+  :root {
+    font-size: 16px;
+  }
+  body {
+    box-sizing: border-box;
+    width: min(100vw, 360px);
+  }
+  button {
+    min-height: 44px;
+  }
+  dt,
+  .detail,
+  h2,
+  #status,
+  #stats-error {
+    font-size: 14px;
+  }
+}

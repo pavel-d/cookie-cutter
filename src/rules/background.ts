@@ -5,6 +5,7 @@ import {
   parseSignedRulesDocument,
 } from "./verify-signature";
 import { RULES_SIGNING_PUBLIC_KEY } from "./signing-key";
+import { restrictStorageAccess } from "../browser/storage";
 
 export const RULES_ENDPOINT = "https://cookie-cutter.devtty.me/rules/v2.json";
 const alarmName = "refresh-matching-rules";
@@ -12,9 +13,7 @@ const refreshMinutes = 15;
 const maxRulesBytes = 512 * 1024;
 
 export function registerRuleUpdates(): void {
-  const ready = chrome.storage.local.setAccessLevel({
-    accessLevel: "TRUSTED_CONTEXTS",
-  });
+  const ready = restrictStorageAccess(chrome.storage.local);
   const updater = new UpdateRules(
     {
       async read() {

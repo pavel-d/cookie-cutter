@@ -32,7 +32,7 @@ function render(status: ReportStatus): void {
   } else {
     statusElement.textContent = {
       idle: "",
-      selecting: "Select the popup on the page. Esc cancels.",
+      selecting: "Select the popup on the page. Use Cancel to stop.",
       sending: "Sending report…",
       error: status.phase === "error" ? status.message : "",
     }[status.phase];

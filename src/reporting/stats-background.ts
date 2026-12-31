@@ -1,8 +1,9 @@
 import { PopupCounter, type StatsMessage } from "../statistics";
+import { restrictStorageAccess } from "../browser/storage";
 
 const ready = Promise.all([
-  chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" }),
-  chrome.storage.session.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" }),
+  restrictStorageAccess(chrome.storage.local),
+  restrictStorageAccess(chrome.storage.session),
 ]);
 
 function storedCount(value: unknown): number {

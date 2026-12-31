@@ -128,6 +128,80 @@ test("Escape cancels without collecting page HTML", async ({ page }) => {
   ).toEqual([{ type: "selection-cancelled" }]);
 });
 
+test.describe("touch reporting", () => {
+  test.use({ hasTouch: true });
+
+  test("Cancel works above a modal, then a tap captures the selected popup", async ({
+    page,
+  }, testInfo) => {
+    await page.setContent(
+      '<meta name="viewport" content="width=device-width, initial-scale=1"><dialog style="margin-top: 150px"><button style="min-height: 44px">Unwanted offer</button></dialog>',
+    );
+    await page.evaluate(() => {
+      document.querySelector("dialog")!.showModal();
+      document.querySelector("button")!.addEventListener("click", () => {
+        document.body.dataset.activated = "true";
+      });
+      Object.assign(window, {
+        reportMessages: [],
+        chrome: {
+          runtime: {
+            sendMessage(message: unknown) {
+              (
+                window as unknown as { reportMessages: unknown[] }
+              ).reportMessages.push(message);
+              return Promise.resolve();
+            },
+          },
+        },
+      });
+    });
+    await page.addScriptTag({ path: resolve("dist/picker.js") });
+    const cancel = page.getByRole("button", { name: "Cancel", exact: true });
+    const bounds = await cancel.boundingBox();
+    expect(bounds!.height).toBeGreaterThanOrEqual(44);
+    expect(bounds!.width).toBeGreaterThanOrEqual(44);
+    await page.screenshot({ path: testInfo.outputPath("touch-picker.png") });
+    await cancel.tap();
+    await expect(page.locator("#cookie-cutter-picker")).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () =>
+          (window as unknown as { reportMessages: unknown[] }).reportMessages,
+      ),
+    ).toEqual([{ type: "selection-cancelled" }]);
+
+    await page.addScriptTag({ path: resolve("dist/picker.js") });
+    await page.getByRole("button", { name: "Unwanted offer" }).tap();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            (window as unknown as { reportMessages: unknown[] }).reportMessages
+              .length,
+        ),
+      )
+      .toBe(2);
+    const messages = await page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            reportMessages: {
+              type: string;
+              capture?: { html: string; selection: { html: string } };
+            }[];
+          }
+        ).reportMessages,
+    );
+    expect(messages[1].type).toBe("selection-captured");
+    expect(messages[1].capture!.selection.html).toContain("Unwanted offer");
+    expect(messages[1].capture!.html).not.toContain(
+      'id="cookie-cutter-picker"',
+    );
+    await expect(page.locator("body")).not.toHaveAttribute("data-activated");
+  });
+});
+
 test("on-page feedback shows progress, plain confirmation, and persistent dismissible errors", async ({
   page,
 }, testInfo) => {
@@ -185,7 +259,17 @@ test("on-page feedback stays visible with restrictive page styles and CSP", asyn
     "position",
     "fixed",
   );
-  await expect(card).toHaveCSS("background-color", "rgb(18, 18, 18)");
+  // Canvas is a system color, so its dark value differs between browsers.
+  const background = await card.evaluate(
+    (element) => getComputedStyle(element).backgroundColor,
+  );
+  expect(background).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
+  expect(
+    background
+      .match(/\d+/g)!
+      .map(Number)
+      .every((channel) => channel < 64),
+  ).toBe(true);
 });
 
 test("on-page feedback stays interactive above a native modal", async ({
@@ -259,6 +343,9 @@ test("extension menu confirms the report ID without a Linear link", async ({
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await expect(page.locator("#page-closed")).toHaveText("3");
   await expect(page.locator("#total-closed")).toHaveText("128");
+  expect(
+    await page.evaluate(() => document.body.scrollWidth <= window.innerWidth),
+  ).toBe(true);
   await page.getByRole("button", { name: "Report a popup" }).click();
   await expect(page.locator("#status")).toHaveText(
     "Open a website before reporting a popup.",

@@ -3,6 +3,7 @@ import { REPORT_ENDPOINT, REPORT_TOKEN } from "./http";
 import type { ExtensionMessage, PageCapture, ReportStatus } from "./protocol";
 import { registerStats } from "./stats-background";
 import { registerRuleUpdates } from "../rules/background";
+import { restrictStorageAccess } from "../browser/storage";
 import {
   showReportNotification,
   type ReportNotification,
@@ -11,9 +12,7 @@ import {
 registerStats();
 registerRuleUpdates();
 
-const ready = chrome.storage.session.setAccessLevel({
-  accessLevel: "TRUSTED_CONTEXTS",
-});
+const ready = restrictStorageAccess(chrome.storage.session);
 
 interface ReportDocument {
   tabId: number;

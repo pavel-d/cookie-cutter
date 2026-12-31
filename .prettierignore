@@ -1,5 +1,7 @@
 node_modules/
 dist/
+dist-safari/
+safari/build/
 coverage/
 package-lock.json
 artifacts/

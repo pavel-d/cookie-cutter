@@ -1,5 +1,8 @@
 node_modules
 dist
+dist-safari
+safari/build/
+**/xcuserdata/
 coverage
 *.log
 artifacts/
